@@ -18,7 +18,6 @@ A Python application that fetches real-time weather data from a public API (Open
 - Handling API keys securely (environment variables)
 - Error handling and user input validation
 - Working with external APIs and rate limiting
-- Implement caching to reduce API calls
 - Command-line user interface design
 
 ## Installation

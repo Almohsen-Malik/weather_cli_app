@@ -1,8 +1,14 @@
 # Weather App
 # simple weather app that fetches real-time weather data from a public API (OpenWeatherMap) and displays it to the user.
 
-# import the requests library
+# import the required libraries
 import requests
+from dotenv import load_dotenv
+import os
+from math import floor
+
+# load the environment variables from the .env file
+load_dotenv()
 
 # validate user input
 def user_input():
@@ -12,33 +18,61 @@ def user_input():
     return city
 
 # get coordinates of the city to use in the weather API
-def get_coordinates(city, api_key):
-    
-# get weather data from the weather API
-def get_weather(lat, lon, api_key):
-    
+def get_city_data(city, api_key, geocode_url):
+    response = requests.get(geocode_url)
+    if response.status_code != 200:
+        raise Exception("Failed to get weather data. Possible reasons: Invalid API key, or network issues")
+    elif not response.json():
+        raise Exception("Failed to get weather data. Possible reasons: wrong city name")
+    return response.json()
 
-# display weather data
-def display_weather(weather):
-    print(f"Temperature: {weather['main']['temp']} Kelvin")
-    print(f"Feels like: {weather['main']['feels_like']} Kelvin")
-    print(f"Weather: {weather['weather'][0]['description']}")
-    print(f"Humidity: {weather['main']['humidity']}%")
-    print(f"Wind speed: {weather['wind']['speed']} m/s")
-    print(f"Pressure: {weather['main']['pressure']} hPa")
+# get weather data from the weather API
+def get_weather(api_key, weather_url):
+    response = requests.get(weather_url)
+    return response.json()
+
+# parse coordinates from the city data
+def pasre_coordinates(city_data):
+    lat = city_data[0]['lat']
+    lon = city_data[0]['lon']
+    return lat, lon
+
+# display weather data, temperature, feels like, humidity, wind speed, pressure
+def display_weather(weather_data, city):
+    print(f"Weather in {weather_data['name']}, {city}")
+    print(weather_data['weather'][0]['description'])
+    print(f"Temperature: {floor(weather_data['main']['temp']-273.15)} C")
+    print(f"Feels like: {floor(weather_data['main']['feels_like']-273.15)} C")
+    print(f"Humidity: {weather_data['main']['humidity']}%")
+    print(f"Wind speed: {weather_data['wind']['speed']} m/s")
+    print(f"Pressure: {weather_data['main']['pressure']} hPa")
     
 
 # main function
 def main():
-    # set the API key and base URL for the geocode and weather API
-    geocode_url = "http://api.openweathermap.org/geo/1.0/direct?q={city}&appid={api_key}"
-    weather_url = "http://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lon}&appid={api_key}"
-    api_key = "your_api_key_here"
+    # get the API key from the environment variables
+    api_key = os.getenv("OPENWEATHER_API_KEY")
 
+    # get user input
     city = user_input()
-    coordinates = get_coordinates(city, api_key)
-    weather = get_weather(coordinates['lat'], coordinates['lon'], api_key)
-    display_weather(weather)
+
+    # set the base URL for the geocode API
+    geocode_url = f"http://api.openweathermap.org/geo/1.0/direct?q={city}&limit=1&appid={api_key}"
+
+    # get the city data
+    city_data = get_city_data(city, api_key, geocode_url)
+
+    # parse the coordinates from the city data
+    lat, lon = pasre_coordinates(city_data)
+
+    # set the base URL for the weather API
+    weather_url = f"http://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lon}&appid={api_key}"
+
+    # get the weather data
+    weather_data = get_weather(api_key, weather_url)
+
+    # display the weather data
+    display_weather(weather_data, city)
 
 # run the main function if the script is run as the main program
 if __name__ == "__main__":
